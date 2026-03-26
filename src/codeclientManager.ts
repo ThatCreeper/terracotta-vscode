@@ -1,6 +1,5 @@
 //why can't you just import like a normal????
-import * as NBTTypes from "nbtify"
-const NBT: typeof NBTTypes = require("fix-esm").require("nbtify");
+import * as NBTTypes from "./nbtify"
 import { RawData, WebSocket } from "ws"
 
 type ElementOfSet<T> = T extends Set<infer E> ? E : never
@@ -139,7 +138,7 @@ export const getInventory = makeCodeClientGetter<NBTTypes.ListTagLike>("inv",[],
     let str = message.toString()
     try {
         // console.log(str)
-        const data = NBT.parse<NBTTypes.ListTagLike>(str)
+        const data = NBTTypes.parse<NBTTypes.ListTagLike>(str)
         returnValue(data)
     } catch (e) {
         // console.log("Error getting inventory")
@@ -248,7 +247,7 @@ export async function heartbeat() {
         invClearQueue.clear()
     }
     if (changes > 0) {
-        sendMessage("setinv " + NBT.stringify(inventory))
+        sendMessage("setinv " + NBTTypes.stringify(inventory))
     }
 }
 

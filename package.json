@@ -573,7 +573,7 @@
 		"copy-paste": "1.5.3",
 		"fix-esm": "1.0.1",
 		"json-stable-stringify": "1.1.1",
-		"nbtify": "2.2.0",
+		"mutf-8": "^1.2.0",
 		"tsc-esm-fix": "3.1.2",
 		"vscode-debugprotocol": "1.51.0",
 		"vscode-jsonrpc": "8.2.1",

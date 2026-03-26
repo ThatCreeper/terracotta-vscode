@@ -302,6 +302,7 @@ const requestHandlers: {[key: string]: (args: dap.Request) => void} = {
         }
     },
     "codeclientMessage": async function(request) {
+        console.log(request);
         if (request.arguments == "place done") {
             sendEvent('output',{
                 output: `Code placing complete! ${launchArguments.autoSwitchToPlay ? "Automatically switching to play mode" : ""}\n`,

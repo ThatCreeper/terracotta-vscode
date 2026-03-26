@@ -10,8 +10,7 @@ import { Dict } from "./util/dict"
 import * as npc from "copy-paste"
 const stableStringify = require("json-stable-stringify")
 //why can't you just import like a normal????
-import * as NBTTypes from "nbtify"
-const NBT: typeof NBTTypes = require("fix-esm").require("nbtify");
+import * as NBTTypes from "./nbtify"
 import { VersionManager } from "./versionManager";
 import { compareVersions } from "./util/compareVersions";
 import * as CodeClient from "./codeclientManager"
@@ -167,7 +166,7 @@ export class ItemLibraryEditorProvider implements vscode.TreeDataProvider<vscode
 					//parse item data
 					let parsedData: NBTTypes.RootTagLike | undefined
 					try {
-						parsedData = NBT.parse(data.data)
+						parsedData = NBTTypes.parse(data.data)
 					} catch {}
 
 					//display as an error if the item data is malformed
@@ -357,7 +356,7 @@ function parseMaterial(value: string): any {
 	let regexResult = [...value.matchAll(/^\s*({.*})\s*$/g)]
 	if (regexResult.length > 0) {
 		try {
-			let parsed = NBT.parse<NBTTypes.CompoundTag>(regexResult[0][1])
+			let parsed = NBTTypes.parse<NBTTypes.CompoundTag>(regexResult[0][1])
 			let validation = validateItemData(parsed)
 			if (validation !== true) {
 				throw validation
@@ -384,7 +383,7 @@ function parseMaterial(value: string): any {
 		throw `Invalid material '${material}'`
 	}
 
-	if (nbt == undefined) {nbt = NBT.parse<NBTTypes.CompoundTag>("{}")}
+	if (nbt == undefined) {nbt = NBTTypes.parse<NBTTypes.CompoundTag>("{}")}
 
 	return [material, nbt]
 }
@@ -396,20 +395,20 @@ function stopEditing(project: string, libraryId: string, itemId: string | undefi
 		//remove item
 		if (itemId) {
 			//remove library
-			delete itemsBeingEdited[project][libraryId][itemId]
+			delete (itemsBeingEdited[project]![libraryId]![itemId])
 
 			//if the library now has no items being edited, remove it
-			if (Object.keys(itemsBeingEdited[project][libraryId]).length == 0) {
-				delete itemsBeingEdited[project][libraryId]
+			if (Object.keys(itemsBeingEdited[project]![libraryId]!).length == 0) {
+				delete itemsBeingEdited[project]![libraryId]
 			}
 		//remove library directly
 		} else {
-			delete itemsBeingEdited[project][libraryId]
+			delete itemsBeingEdited[project]![libraryId]
 		}
 		
 		
 		//if the project now has no libraries being edited, remove it
-		if (Object.keys(itemsBeingEdited[project]).length == 0) {
+		if (Object.keys(itemsBeingEdited[project]!).length == 0) {
 			delete itemsBeingEdited[project]
 		}
 	}
@@ -449,7 +448,7 @@ function validateItemData(item: any) {
 	}
 
 	if ("components" in item) {
-		if (NBT.getTagType(item.components) !== NBT.TAG.COMPOUND) {
+		if (NBTTypes.getTagType(item.components) !== NBTTypes.TAG.COMPOUND) {
 			return `Components field must be compound tag.`
 		}
 		if (item.components["minecraft:custom_data"]?.PublicBukkitValues?.["hypercube:varitem"]) {
@@ -467,7 +466,7 @@ function validateItemData(item: any) {
  * @param item this item's data will NOT be modified
  */
 function addItemDataToLibrary(library: ItemLibraryFile, itemId: string, item: any) {
-	item = NBT.parse(NBT.stringify(item))
+	item = NBTTypes.parse(NBTTypes.stringify(item))
 
 	//remove fields that don't need to be saved
 	let customData = item.components?.["minecraft:custom_data"]
@@ -497,7 +496,7 @@ function addItemDataToLibrary(library: ItemLibraryFile, itemId: string, item: an
 	//add new data to library
 	library.items[itemId] = {
 		version: DF_NBT,
-		data: NBT.stringify(item)
+		data: NBTTypes.stringify(item)
 	}
 }
 
@@ -624,9 +623,9 @@ async function startItemLibraryEditor(context: vscode.ExtensionContext) {
 	vscode.commands.registerCommand("extension.terracotta.itemEditor.giveStaticCopy",async (treeItem: ItemTreeItem) => {
 		if (!await requireCodeClientConnection("Item cannot be given","code")) {return}
 
-		let item = NBT.parse(treeItem.library.items[treeItem.itemId].data) as any
-		item.Count = new NBT.Int8(1)
-		CodeClient.sendMessage(`give ${NBT.stringify(item)}`)
+		let item = NBTTypes.parse(treeItem.library.items[treeItem.itemId].data) as any
+		item.Count = new NBTTypes.Int8(1)
+		CodeClient.sendMessage(`give ${NBTTypes.stringify(item)}`)
 	})
 
 	vscode.commands.registerCommand("extension.terracotta.itemEditor.delete",async (treeItem: vscode.TreeItem) => {
@@ -712,20 +711,20 @@ async function startItemLibraryEditor(context: vscode.ExtensionContext) {
 
 		let parsed: any
 		try {
-			parsed = NBT.parse(treeItem.library.items[treeItem.itemId].data)
+			parsed = NBTTypes.parse(treeItem.library.items[treeItem.itemId].data)
 		} catch (e) {
 			vscode.window.showErrorMessage(`Could not edit item ${treeItem.itemId} because its data its invalid: ${e}`)
 			return
 		}
 
 		//prepare item to be sent
-		parsed.Count = new NBT.Int8(1)
+		parsed.Count = new NBTTypes.Int8(1)
 		let editorData = ensurePathExistance(parsed,"components","minecraft:custom_data","terracottaEditorItem")
 		editorData["itemid"]  = treeItem.itemId,
 		editorData["libid"]   = treeItem.library.id,
 		editorData["project"] = treeItem.library.projectURL.toString(),
 
-		CodeClient.sendMessage(`give ${NBT.stringify(parsed)}`)
+		CodeClient.sendMessage(`give ${NBTTypes.stringify(parsed)}`)
 		itemEditorProvider.refresh()
 	})
 
@@ -916,7 +915,7 @@ async function startItemLibraryEditor(context: vscode.ExtensionContext) {
 		if (materialResult == null) {return}
 		let [material, nbt] = materialResult
 
-		let finishedItem = NBT.parse("{}") as any
+		let finishedItem = NBTTypes.parse("{}") as any
 		finishedItem.id = material
 		finishedItem.components = nbt
 		addItemDataToLibrary(treeItem.library,id,finishedItem)
@@ -1468,7 +1467,7 @@ export function activate(context: vscode.ExtensionContext) {
 				label: `$(dfcodeitem-${codeValue.id}) ${converted}`,
 				value: converted
 			} as vscode.QuickPickItem
-		}).filter(v => v !== null)
+		}).filter((v): v is vscode.QuickPickItem => v !== null)
 		qp.show()
 	})
 
